@@ -1,0 +1,15 @@
+# Hanya kode Go dan web/ yang dibutuhkan untuk build.
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.vscode
+.idea
+.env
+.env.*
+docs
+*.md
+LICENSE
+fly.toml
+Dockerfile
+.dockerignore

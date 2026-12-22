@@ -1,0 +1,37 @@
+# Konfigurasi Fly.io. Penjelasan setiap bagian ada di docs/DEVELOPMENT.md (bagian Deploy ke Fly.io).
+app = "gachamakanan"
+primary_region = "sin" # Singapura, terdekat dari Indonesia
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  # Proxy Fly menaruh IP asli pengguna di header ini; tanpa ini semua pengguna berbagi satu jatah pembatas request.
+  CLIENT_IP_HEADER = "Fly-Client-IP"
+  PUBLIC_URL = "https://gachamakanan.fly.dev"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # suspend: mesin berhenti saat tidak ada pengunjung, tapi isi memorinya (termasuk cache data tempat)
+  # disimpan, jadi bangunnya cepat dan cache tidak hilang.
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

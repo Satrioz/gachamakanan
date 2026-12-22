@@ -1,4 +1,4 @@
-import { RIDING_SPEED_M_PER_MIN, WALKING_LIMIT_M, WALKING_SPEED_M_PER_MIN } from "../config.js";
+import { RIDING_SPEED_M_PER_MIN, ROUTE_DETOUR_FACTOR, WALKING_LIMIT_M, WALKING_SPEED_M_PER_MIN } from "../config.js";
 import { formatDecimal, t } from "./i18n.js";
 
 const EARTH_RADIUS_M = 6371000;
@@ -36,10 +36,14 @@ export function formatRadius(meters) {
   return `${formatDecimal(meters / 1000)} km`;
 }
 
-/** "± 8 menit jalan kaki", atau perkiraan naik motor untuk jarak jauh. */
+/**
+ * "± 8 menit jalan kaki", atau perkiraan naik motor untuk jarak jauh.
+ * `meters` adalah jarak garis lurus; waktunya dihitung dari perkiraan panjang rute jalan.
+ */
 export function describeTravelTime(meters) {
+  const routeMeters = meters * ROUTE_DETOUR_FACTOR;
   if (meters <= WALKING_LIMIT_M) {
-    return t("travel.walk", { n: Math.max(1, Math.round(meters / WALKING_SPEED_M_PER_MIN)) });
+    return t("travel.walk", { n: Math.max(1, Math.round(routeMeters / WALKING_SPEED_M_PER_MIN)) });
   }
-  return t("travel.ride", { n: Math.max(1, Math.round(meters / RIDING_SPEED_M_PER_MIN)) });
+  return t("travel.ride", { n: Math.max(1, Math.round(routeMeters / RIDING_SPEED_M_PER_MIN)) });
 }

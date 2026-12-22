@@ -89,3 +89,18 @@ func TestFaviconICO(t *testing.T) {
 		t.Fatalf("favicon.ico: status %d, type %q", w.Code, w.Header().Get("Content-Type"))
 	}
 }
+
+func TestStaticFilesAreRevalidated(t *testing.T) {
+	h := newStaticHandler(testFS(), "")
+	for _, target := range []string{"/js/main.js", "/favicon.ico"} {
+		r := httptest.NewRequest("GET", target, nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("%s: status %d", target, w.Code)
+		}
+		if got := w.Header().Get("Cache-Control"); got != "no-cache" {
+			t.Fatalf("%s: Cache-Control = %q", target, got)
+		}
+	}
+}

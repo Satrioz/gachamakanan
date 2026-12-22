@@ -1,4 +1,5 @@
-// Preferensi pengguna yang disimpan di localStorage: jarak, urutan album, bahasa, dan suara.
+// Preferensi pengguna yang disimpan di localStorage: jarak, urutan album, bahasa, suara,
+// lokasi yang dipilih sendiri, dan apakah tutorial sudah dilihat.
 
 import { DEFAULT_RADIUS_M, RADIUS_OPTIONS_M, SETTINGS_STORAGE_KEY } from "../config.js";
 import { DEFAULT_LANGUAGE, isSupportedLanguage } from "../lib/i18n.js";
@@ -68,4 +69,33 @@ export function getSoundEnabled() {
 
 export function setSoundEnabled(enabled) {
   writeSettings({ sound: Boolean(enabled) });
+}
+
+/**
+ * Lokasi yang dipilih sendiri lewat pencarian (untuk perangkat tanpa GPS).
+ * null berarti memakai lokasi perangkat.
+ * @returns {{lat: number, lon: number, label: string} | null}
+ */
+export function getManualLocation() {
+  const saved = readSettings().manualLocation;
+  if (!saved || typeof saved !== "object") return null;
+  const lat = Number(saved.lat);
+  const lon = Number(saved.lon);
+  const label = typeof saved.label === "string" ? saved.label.slice(0, 120) : "";
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !label) return null;
+  return { lat, lon, label };
+}
+
+/** Simpan lokasi pilihan, atau null untuk kembali memakai lokasi perangkat. */
+export function setManualLocation(location) {
+  writeSettings({ manualLocation: location ? { lat: location.lat, lon: location.lon, label: location.label } : null });
+}
+
+/** Tutorial "Cara main" sudah pernah dilihat (selesai atau dilewati). */
+export function getTutorialSeen() {
+  return readSettings().tutorialSeen === true;
+}
+
+export function setTutorialSeen() {
+  writeSettings({ tutorialSeen: true });
 }

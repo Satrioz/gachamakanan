@@ -10,11 +10,14 @@ import (
 	"strings"
 )
 
-// staticHandler menyajikan file frontend dengan tiga tambahan dari http.FileServerFS:
+// staticHandler menyajikan file frontend dengan empat tambahan dari http.FileServerFS:
 //
 //   - "/" disajikan lewat serveIndex, yang melengkapi URL preview link (og:url, og:image).
 //   - Folder tanpa index.html dijawab 404, bukan daftar isinya.
 //   - /favicon.ico memakai favicon.svg, untuk aplikasi yang tidak membaca <link rel="icon">.
+//   - Semua file memakai Cache-Control: no-cache. Nama file CSS dan JS tidak berubah antar versi,
+//     jadi browser harus selalu mengecek ulang; tanpa ini, browser bisa mencampur CSS lama dengan
+//     HTML baru setelah ada perubahan.
 type staticHandler struct {
 	web       fs.FS
 	files     http.Handler
@@ -27,6 +30,7 @@ func newStaticHandler(web fs.FS, publicURL string) *staticHandler {
 
 func (h *staticHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
+	w.Header().Set("Cache-Control", "no-cache")
 	switch {
 	case p == "/":
 		h.serveIndex(w, r)
@@ -58,7 +62,6 @@ func (h *staticHandler) serveIndex(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache") // selalu cek versi terbaru setelah deploy
 	_, _ = w.Write(page)
 }
 

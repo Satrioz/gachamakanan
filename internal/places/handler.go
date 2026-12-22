@@ -97,7 +97,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Dihitung hanya di sini: request yang dijawab dari cache di atas tidak membebani Overpass.
 	ip := ClientIP(r, h.clientIPHeader)
 	if ok, wait := h.limiter.Allow(ip); !ok {
-		h.logger.Warn("request dibatasi", "ip", ip, "retry_after", wait.Round(time.Second).String())
+		// Privasi: log tidak memuat IP, koordinat, atau kunci area (koordinat yang dibulatkan).
+		h.logger.Warn("request dibatasi", "retry_after", wait.Round(time.Second).String())
 		if h.writeStale(w, key) {
 			return
 		}
@@ -108,7 +109,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	body, err := h.fetchOnce(r.Context(), key, lat, lon, radius)
 	if err != nil {
-		h.logger.Warn("data tempat gagal dimuat", "key", key, "err", err)
+		h.logger.Warn("data tempat gagal dimuat", "radius", radius, "err", err)
 		if h.writeStale(w, key) {
 			return
 		}
@@ -125,7 +126,7 @@ func (h *Handler) writeStale(w http.ResponseWriter, key string) bool {
 	if !ok {
 		return false
 	}
-	h.logger.Info("memakai data lama", "key", key, "saved_at", savedAt.Format(time.RFC3339))
+	h.logger.Info("memakai data lama", "saved_at", savedAt.Format(time.RFC3339))
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("X-Cache", "STALE")
 	w.Header().Set("X-Data-Saved-At", strconv.FormatInt(savedAt.UnixMilli(), 10))

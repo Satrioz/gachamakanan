@@ -11,14 +11,16 @@ import (
 // New mengembalikan handler utama aplikasi.
 //
 //	GET /api/places   perantara + cache Overpass
+//	GET /api/geocode  cari lokasi di Indonesia (Nominatim), untuk perangkat tanpa GPS
 //	GET /healthz      pengecekan untuk platform hosting
 //	GET /             file frontend (lihat staticHandler)
 //
 // publicURL (PUBLIC_URL) adalah alamat publik app, misalnya https://gacha.example.com,
 // untuk URL lengkap di preview link. Kosong: ditebak dari request.
-func New(web fs.FS, places http.Handler, publicURL string, logger *slog.Logger) http.Handler {
+func New(web fs.FS, places, geocode http.Handler, publicURL string, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/places", places)
+	mux.Handle("GET /api/geocode", geocode)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok"))
 	})
@@ -37,7 +39,7 @@ func securityHeaders(next http.Handler) http.Handler {
 			"default-src 'self'; "+
 				"style-src 'self' https://fonts.googleapis.com; "+
 				"font-src https://fonts.gstatic.com; "+
-				"connect-src 'self' https://overpass.openstreetmap.fr https://overpass-api.de https://maps.mail.ru; "+
+				"connect-src 'self' https://overpass.openstreetmap.fr https://overpass-api.de https://maps.mail.ru https://overpass.private.coffee; "+
 				"img-src 'self' data:; "+
 				"frame-ancestors 'self'")
 		next.ServeHTTP(w, r)

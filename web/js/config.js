@@ -5,11 +5,18 @@
  * Pilihan jarak maksimal yang bisa dipilih pengguna, dalam meter.
  * Batas backend ada di internal/places/handler.go (MinRadiusM dan MaxRadiusM).
  */
-export const RADIUS_OPTIONS_M = Object.freeze([500, 1000, 1500, 3000]);
+export const RADIUS_OPTIONS_M = Object.freeze([500, 1000, 1500, 3000, 5000]);
 export const DEFAULT_RADIUS_M = 1500;
 
-/** Batas jumlah tempat per request Overpass. Radius besar di kota padat bisa melebihi ini. */
+/**
+ * Batas jumlah tempat per request Overpass. Overpass tidak mengurutkan hasil dari yang
+ * terdekat, jadi di kota padat batas yang terlalu kecil bisa membuang tempat yang dekat.
+ * Radius di atas OVERPASS_LARGE_RADIUS_M memakai batas yang lebih besar.
+ * Ketiganya harus sama dengan nilai di internal/places/overpass.go.
+ */
 export const OVERPASS_RESULT_LIMIT = 600;
+export const OVERPASS_RESULT_LIMIT_LARGE = 1500;
+export const OVERPASS_LARGE_RADIUS_M = 3000;
 
 /** Lokasi cadangan saat izin lokasi ditolak. */
 export const FALLBACK_LOCATION = Object.freeze({
@@ -31,14 +38,16 @@ export const SETTINGS_STORAGE_KEY = "gachaMakanan.settings.v1";
  * (backend sudah mencobanya), supaya pengguna tidak menunggu dua kali.
  */
 export const PLACES_SOURCES = Object.freeze([
-  { type: "backend", url: "/api/places", timeoutMs: 32000 },
+  // Backend mencoba 4 server x 8 detik; beri sedikit waktu lebih supaya tidak diputus duluan.
+  { type: "backend", url: "/api/places", timeoutMs: 36000 },
   { type: "overpass", url: "https://overpass.openstreetmap.fr/api/interpreter", timeoutMs: 8000 },
   { type: "overpass", url: "https://overpass-api.de/api/interpreter", timeoutMs: 8000 },
   { type: "overpass", url: "https://maps.mail.ru/osm/tools/overpass/api/interpreter", timeoutMs: 8000 },
+  { type: "overpass", url: "https://overpass.private.coffee/api/interpreter", timeoutMs: 8000 },
 ]);
 
 /** Batas total menunggu data tempat. Lewat dari ini, app memakai daftar contoh. */
-export const PLACES_LOAD_BUDGET_MS = 35000;
+export const PLACES_LOAD_BUDGET_MS = 40000;
 
 /** Cache hasil pencarian di perangkat. */
 export const PLACES_CACHE_KEY = "gachaMakanan.placesCache.v1";
@@ -48,6 +57,14 @@ export const PLACES_STALE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const PLACES_CACHE_MAX_AREAS = 8;
 
 export const GEOLOCATION_TIMEOUT_MS = 8000;
+
+/** Pilih lokasi sendiri (perangkat tanpa GPS): pencarian lewat backend, atau Nominatim langsung jika tanpa backend. */
+export const GEOCODE_BACKEND_URL = "/api/geocode";
+export const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
+// Backend bisa butuh sampai 12 detik (antre 4 detik + Nominatim 8 detik); beri sedikit waktu lebih.
+export const GEOCODE_TIMEOUT_MS = 15000;
+export const GEOCODE_MIN_QUERY = 3; // sama dengan geocodeMinQuery di internal/places/geocode.go
+export const GEOCODE_RESULT_LIMIT = 6;
 
 /** Jenis amenity OSM yang dihitung sebagai tempat makan. */
 export const FOOD_AMENITIES = Object.freeze(["restaurant", "fast_food", "cafe", "food_court"]);
@@ -66,8 +83,17 @@ export const RARITY_ORDER = Object.freeze(["common", "rare", "epic", "legendary"
 export const WALKING_SPEED_M_PER_MIN = 80;
 export const RIDING_SPEED_M_PER_MIN = 350; // motor di jalan kota, sekitar 21 km/jam
 
-/** Di atas jarak ini, kartu menampilkan perkiraan naik motor, bukan jalan kaki. */
-export const WALKING_LIMIT_M = 1600;
+/**
+ * Jarak di app adalah garis lurus; rute jalan biasanya 1,3–1,5 kali lebih panjang.
+ * Perkiraan waktu tempuh memakai garis lurus dikali faktor ini.
+ */
+export const ROUTE_DETOUR_FACTOR = 1.4;
+
+/**
+ * Di atas jarak garis lurus ini, nota menampilkan perkiraan naik motor dan link Google Maps
+ * memakai rute kendaraan. 1,2 km garis lurus kira-kira 1,7 km jalan kaki (± 21 menit).
+ */
+export const WALKING_LIMIT_M = 1200;
 
 /** Jatah ganti (Reroll + Skip) per ronde. Setelah habis, nota terakhir yang dipakai. */
 export const CHANGE_QUOTA = 3;

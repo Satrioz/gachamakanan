@@ -17,13 +17,31 @@ import (
 // berdasarkan posisi asli pengguna.
 const gridMarginM = 100
 
-// resultLimit harus sama dengan OVERPASS_RESULT_LIMIT di web/js/config.js.
-const resultLimit = 600
+// Batas jumlah tempat per request. Overpass tidak mengurutkan hasil dari yang terdekat,
+// jadi radius besar di kota padat butuh batas lebih besar supaya tempat dekat tidak terbuang.
+// Ketiganya harus sama dengan OVERPASS_RESULT_LIMIT, OVERPASS_RESULT_LIMIT_LARGE dan
+// OVERPASS_LARGE_RADIUS_M di web/js/config.js.
+const (
+	resultLimit      = 600
+	resultLimitLarge = 1500
+	largeRadiusM     = 3000
+)
+
+// resultLimitFor memakai radius yang diminta pengguna, sebelum ditambah gridMarginM.
+func resultLimitFor(radiusM int) int {
+	if radiusM > largeRadiusM {
+		return resultLimitLarge
+	}
+	return resultLimit
+}
 
 // foodAmenities harus sama dengan FOOD_AMENITIES di web/js/config.js.
 var foodAmenities = []string{"restaurant", "fast_food", "cafe", "food_court"}
 
 const maxResponseBytes = 8 << 20 // 8 MiB
+
+// UserAgent dikirim ke Overpass dan Nominatim. Aturan pemakaian keduanya meminta app memperkenalkan diri.
+const UserAgent = "gacha-makanan/1.0"
 
 // Fetcher mengambil tempat makan di sekitar satu titik, sebagai JSON berbentuk Overpass ({"elements": [...]}).
 type Fetcher interface {
@@ -44,7 +62,7 @@ func (c *OverpassClient) Fetch(ctx context.Context, lat, lon float64, radiusM in
 	if len(c.endpoints) == 0 {
 		return nil, errors.New("tidak ada endpoint Overpass")
 	}
-	form := url.Values{"data": {buildQuery(lat, lon, radiusM+gridMarginM)}}.Encode()
+	form := url.Values{"data": {buildQuery(lat, lon, radiusM+gridMarginM, resultLimitFor(radiusM))}}.Encode()
 
 	var errs []error
 	for _, endpoint := range c.endpoints {
@@ -66,7 +84,7 @@ func (c *OverpassClient) post(ctx context.Context, endpoint, form string) ([]byt
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("User-Agent", "gacha-makanan/1.0")
+	req.Header.Set("User-Agent", UserAgent)
 
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -87,9 +105,9 @@ func (c *OverpassClient) post(ctx context.Context, endpoint, form string) ([]byt
 	return body, nil
 }
 
-func buildQuery(lat, lon float64, radiusM int) string {
+func buildQuery(lat, lon float64, radiusM, limit int) string {
 	return fmt.Sprintf(
 		`[out:json][timeout:25];nwr["amenity"~"^(%s)$"](around:%d,%.5f,%.5f);out center tags %d;`,
-		strings.Join(foodAmenities, "|"), radiusM, lat, lon, resultLimit,
+		strings.Join(foodAmenities, "|"), radiusM, lat, lon, limit,
 	)
 }

@@ -13,7 +13,7 @@
 .start-scene { flex: 1; display: grid; place-items: center; min-height: 190px; }
 .start-scene .scene { height: 190px; transform: scale(.82); }
 
-.start-actions { display: grid; gap: 10px; }
+.start-actions { display: grid; gap: 20px; }
 .start-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .start-links .btn-tool { padding: 9px 8px; font-size: 13.5px; }
 .fineprint { margin: 2px 0 0; color: var(--navy-soft); font-size: 12.5px; text-align: center; }
@@ -32,7 +32,8 @@
 .toolbar { display: grid; gap: 10px; margin: 14px 0 12px; }
 .toolbar-info { min-width: 0; font-size: 14px; }
 .toolbar-info strong { font-family: var(--font-hand); font-size: 20px; font-weight: 700; line-height: 1.1; display: block; }
-.toolbar-info .muted { display: block; color: var(--navy-soft); font-size: 12.5px; }
+/* Jarak dan lokasi: dua pengaturan pencarian, digambar sama seperti di layar awal. */
+.gacha-filters { display: grid; gap: 20px; }
 .toolbar-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
 .toolbar-actions .btn-tool { padding: 9px 10px; font-size: 14.5px; }
 

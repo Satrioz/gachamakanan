@@ -3,7 +3,9 @@
 
 import {
   FOOD_AMENITIES,
+  OVERPASS_LARGE_RADIUS_M,
   OVERPASS_RESULT_LIMIT,
+  OVERPASS_RESULT_LIMIT_LARGE,
   PLACES_LOAD_BUDGET_MS,
   PLACES_SOURCES,
   PLACES_STALE_MAX_AGE_MS,
@@ -141,7 +143,7 @@ export function buildOverpassQuery({ lat, lon }, radius) {
   return (
     "[out:json][timeout:25];" +
     `nwr["amenity"~"^(${amenities})$"](around:${radius},${lat},${lon});` +
-    `out center tags ${OVERPASS_RESULT_LIMIT};`
+    `out center tags ${radius > OVERPASS_LARGE_RADIUS_M ? OVERPASS_RESULT_LIMIT_LARGE : OVERPASS_RESULT_LIMIT};`
   );
 }
 

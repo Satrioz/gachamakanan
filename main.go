@@ -10,6 +10,7 @@
 //	RATE_LIMIT_PER_MIN  pencarian baru (yang memanggil Overpass) per IP per menit (default 20, 0 = tanpa batas)
 //	CLIENT_IP_HEADER    header berisi IP asli pengguna jika app di belakang proxy hosting (default kosong)
 //	PUBLIC_URL          alamat publik app untuk preview link, misalnya https://gacha.example.com (default: ditebak)
+//	NOMINATIM_URL       endpoint pencarian lokasi (default nominatim.openstreetmap.org)
 package main
 
 import (
@@ -42,6 +43,7 @@ var defaultOverpassURLs = []string{
 	"https://overpass.openstreetmap.fr/api/interpreter",
 	"https://overpass-api.de/api/interpreter",
 	"https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+	"https://overpass.private.coffee/api/interpreter",
 }
 
 func main() {
@@ -72,10 +74,13 @@ func run(logger *slog.Logger) error {
 	cache := places.NewCache(cfg.cacheTTL, staleCacheFor, 1000)
 	limiter := places.NewRateLimiter(cfg.rateLimitPerMin)
 	placesHandler := places.NewHandler(fetcher, cache, limiter, cfg.clientIPHeader, logger)
+	// Jatah per IP untuk pencarian lokasi terpisah dari jatah pencarian tempat makan.
+	geocodeHandler := places.NewGeocodeHandler(cfg.nominatimURL, places.UserAgent,
+		&http.Client{Timeout: 8 * time.Second}, places.NewRateLimiter(cfg.rateLimitPerMin), cfg.clientIPHeader, logger)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.port,
-		Handler:           server.New(webFS, placesHandler, cfg.publicURL, logger),
+		Handler:           server.New(webFS, placesHandler, geocodeHandler, cfg.publicURL, logger),
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      40 * time.Second, // lebih lama dari batas total fetch di handler (30 detik)
 		IdleTimeout:       60 * time.Second,
@@ -114,6 +119,7 @@ type config struct {
 	rateLimitPerMin int
 	clientIPHeader  string
 	publicURL       string
+	nominatimURL    string
 }
 
 func loadConfig() (config, error) {
@@ -126,6 +132,7 @@ func loadConfig() (config, error) {
 		rateLimitPerMin: 20,
 		clientIPHeader:  strings.TrimSpace(os.Getenv("CLIENT_IP_HEADER")),
 		publicURL:       strings.TrimSpace(os.Getenv("PUBLIC_URL")),
+		nominatimURL:    envOr("NOMINATIM_URL", places.DefaultNominatimURL),
 	}
 	if cfg.publicURL != "" {
 		u, err := url.Parse(cfg.publicURL)

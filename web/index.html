@@ -95,6 +95,14 @@
           <span class="radius-label" id="startRadiusLabel" data-i18n="radius.label">Jarak maksimal</span>
           <div class="seg" data-radius-picker></div>
         </div>
+        <div class="location-row">
+          <span class="radius-label" data-i18n="location.label">Lokasi</span>
+          <button type="button" class="location-chip" id="btnStartLocation">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>
+            <span class="location-chip-label" id="startLocationLabel">Lokasi perangkat</span>
+            <span class="location-chip-action" data-i18n="location.change">Ubah</span>
+          </button>
+        </div>
         <button type="button" class="btn btn-primary btn-lg btn-block" id="btnStart" data-i18n="start.cta">Mulai Gacha</button>
         <div class="start-links">
           <button type="button" class="btn btn-ghost btn-sm btn-tool" id="btnStartHistory">
@@ -137,7 +145,6 @@
       <div class="toolbar">
         <div class="toolbar-info">
           <strong id="poolInfo"></strong>
-          <span class="muted" id="locInfo"></span>
         </div>
         <div class="toolbar-actions">
           <button type="button" class="btn btn-ghost btn-sm btn-tool" id="btnRefresh">
@@ -154,9 +161,19 @@
         </div>
       </div>
 
-      <div class="radius-picker" role="group" aria-labelledby="radiusLabel">
-        <span class="radius-label" id="radiusLabel" data-i18n="radius.label">Jarak maksimal</span>
-        <div class="seg" data-radius-picker></div>
+      <div class="gacha-filters">
+        <div class="radius-picker" role="group" aria-labelledby="radiusLabel">
+          <span class="radius-label" id="radiusLabel" data-i18n="radius.label">Jarak maksimal</span>
+          <div class="seg" data-radius-picker></div>
+        </div>
+        <div class="location-row">
+          <span class="radius-label" data-i18n="location.label">Lokasi</span>
+          <button type="button" class="location-chip" id="btnChangeLocation">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>
+            <span class="location-chip-label" id="gachaLocationLabel"></span>
+            <span class="location-chip-action" data-i18n="location.change">Ubah</span>
+          </button>
+        </div>
       </div>
       <div class="sticky" id="notice" role="note" hidden></div>
 
@@ -281,8 +298,59 @@
         <button type="button" class="btn-text" id="btnSoundTest" data-i18n="settings.soundTest">Coba suara</button>
       </div>
 
+      <div class="setting-row">
+        <span class="setting-label" data-i18n="settings.tutorial">Cara main</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnOpenTutorial" data-i18n="settings.tutorialOpen">Lihat tutorial</button>
+      </div>
+
       <button type="submit" class="btn btn-primary btn-block" data-i18n="settings.done">Selesai</button>
+      <p class="settings-credit">
+        <span data-i18n="settings.madeBy">Dibuat oleh</span>
+        <a href="https://satrioz.github.io/Portfolio2.github.io/" target="_blank" rel="noopener">Satrioz</a>
+      </p>
     </form>
+  </dialog>
+
+  <!-- Tutorial "Cara main": muncul saat pertama kali membuka app, bisa dibuka lagi dari Pengaturan. -->
+  <dialog class="dialog dialog-wide" id="tutorialDialog" aria-labelledby="tutorialTitle" aria-describedby="tutorialBody">
+    <div class="dialog-paper tutorial-paper">
+      <div class="tutorial-head">
+        <span class="tutorial-progress" id="tutorialProgress"></span>
+        <button type="button" class="btn-text" id="btnTutorialSkip" data-i18n="tutorial.skip">Lewati</button>
+      </div>
+      <div class="tutorial-art" id="tutorialArt" aria-hidden="true"></div>
+      <h3 class="dialog-title" id="tutorialTitle"></h3>
+      <div class="tutorial-body" id="tutorialBody"></div>
+      <div class="tutorial-dots" id="tutorialDots" aria-hidden="true"></div>
+      <div class="tutorial-actions">
+        <button type="button" class="btn btn-ghost" id="btnTutorialBack" data-i18n="tutorial.back">Kembali</button>
+        <button type="button" class="btn btn-primary" id="btnTutorialNext">Lanjut</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Dialog pilih lokasi: untuk perangkat tanpa GPS atau saat izin lokasi ditolak. -->
+  <dialog class="dialog dialog-wide" id="locationDialog" aria-labelledby="locationTitle">
+    <div class="dialog-paper location-paper">
+      <h3 class="dialog-title" id="locationTitle" data-i18n="location.title">Pilih lokasi</h3>
+      <p class="location-lead" id="locationLead"></p>
+      <form class="location-search" id="locationForm" role="search">
+        <input type="search" class="input" id="locationInput" name="q" maxlength="100" autocomplete="off"
+          enterkeyhint="search" data-i18n-placeholder="location.placeholder" data-i18n-aria="location.inputAria"
+          placeholder="Contoh: Dago, Bandung" aria-label="Nama daerah, jalan, atau tempat">
+        <button type="submit" class="btn btn-navy" id="btnLocationSearch" data-i18n="location.search">Cari</button>
+      </form>
+      <p class="location-status" id="locationStatus" role="status" aria-live="polite" hidden></p>
+      <ul class="location-results" id="locationResults"></ul>
+      <div class="location-actions">
+        <button type="button" class="btn btn-ghost btn-sm btn-tool" id="btnUseDevice" hidden>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>
+          <span data-i18n="location.useDevice">Pakai lokasi perangkat</span>
+        </button>
+        <button type="button" class="btn-text" id="btnLocationCancel" data-i18n="dialog.cancel">Batal</button>
+      </div>
+      <p class="location-attribution" data-i18n="location.attribution">Pencarian lokasi © OpenStreetMap contributors</p>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

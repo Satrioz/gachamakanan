@@ -12,14 +12,17 @@ import {
 import { requestLocation } from "./services/location.js";
 import { LoadStatus, loadPlaces } from "./services/places.js";
 import {
-  getRadius, getSavedLanguage, getSoundEnabled, saveLanguage, setRadius, setSoundEnabled,
+  getManualLocation, getRadius, getSavedLanguage, getSoundEnabled, getTutorialSeen, saveLanguage, setManualLocation,
+  setRadius, setSoundEnabled, setTutorialSeen,
 } from "./services/settings.js";
 import { byId, openExternal, showScreen, showToast } from "./ui/dom.js";
 import { applyStaticTranslations } from "./ui/i18n-dom.js";
 import { bindHistoryView, renderHistory, setNearbyPlaces } from "./ui/history-view.js";
 import { startQuips, stopQuips } from "./ui/loading-quips.js";
+import { USE_DEVICE_LOCATION, bindLocationPicker, pickLocation, renderLocationPicker } from "./ui/location-picker.js";
 import { googleMapsUrl } from "./ui/maps.js";
 import { playTest, setSoundOn } from "./ui/sound.js";
+import { bindTutorial, openTutorial, renderTutorial } from "./ui/tutorial.js";
 import {
   clearTable, isResultShown, refreshNota, resetTable, revealNota, shakeCover,
 } from "./ui/table.js";
@@ -28,6 +31,7 @@ import {
 const session = {
   center: null,
   usingFallbackLocation: false,
+  locationLabel: null, // nama lokasi pilihan sendiri; null jika memakai lokasi perangkat atau lokasi contoh
   radius: getRadius(),
   loadStatus: null,
   staleSince: null, // waktu data lama diambil, jika semua sumber gagal dan yang dipakai data tersimpan
@@ -50,13 +54,63 @@ const session = {
 async function startSession({ refresh = false } = {}) {
   if (session.busy) return;
   session.busy = true;
-  showLoading("loading.permission");
 
-  const location = await requestLocation();
-  session.usingFallbackLocation = !location;
-  session.center = location || { lat: FALLBACK_LOCATION.lat, lon: FALLBACK_LOCATION.lon };
+  // "Cari ulang" saat memakai lokasi contoh: pakai lokasi yang sama, jangan tanya GPS dan buka
+  // dialog pilih lokasi lagi. Untuk mencoba lokasi perangkat lagi, pengguna memakai tombol Ubah.
+  const keepFallback = refresh && session.usingFallbackLocation && session.center;
+  if (!keepFallback) {
+    const { center, label, fallback } = await resolveCenter();
+    Object.assign(session, { center, locationLabel: label, usingFallbackLocation: fallback });
+  }
 
+  showLoading(null);
   await loadPlacesIntoSession({ refresh });
+}
+
+/**
+ * Titik pusat pencarian: lokasi pilihan sendiri jika ada, lalu lokasi perangkat.
+ * Jika lokasi perangkat gagal (PC tanpa GPS, izin ditolak), pengguna ditawari memilih
+ * lokasinya sendiri; jika dibatalkan, dipakai lokasi contoh.
+ */
+async function resolveCenter() {
+  const manual = getManualLocation();
+  if (manual) return { center: { lat: manual.lat, lon: manual.lon }, label: manual.label, fallback: false };
+
+  showLoading("loading.permission");
+  const device = await requestLocation();
+  if (device) return { center: device, label: null, fallback: false };
+
+  stopQuips();
+  const picked = await pickLocation({ gpsFailed: true });
+  if (picked && picked !== USE_DEVICE_LOCATION) {
+    setManualLocation(picked);
+    renderLocationRow();
+    return { center: { lat: picked.lat, lon: picked.lon }, label: picked.label, fallback: false };
+  }
+  return { center: { lat: FALLBACK_LOCATION.lat, lon: FALLBACK_LOCATION.lon }, label: null, fallback: true };
+}
+
+/** Buka dialog pilih lokasi dari layar awal atau layar gacha. */
+async function changeLocation() {
+  if (session.busy) return;
+  // Tombol "Pakai lokasi perangkat" muncul jika sedang memakai lokasi pilihan atau lokasi contoh.
+  const picked = await pickLocation({ hasManual: Boolean(getManualLocation()) || session.usingFallbackLocation });
+  if (!picked) return;
+
+  if (picked === USE_DEVICE_LOCATION) {
+    setManualLocation(null);
+    showToast(t("toast.locationDevice"));
+  } else {
+    setManualLocation(picked);
+    showToast(t("toast.locationSet", { label: picked.label }));
+  }
+  renderLocationRow();
+  // Di layar gacha, langsung muat tempat di lokasi baru. Di layar awal, tunggu "Mulai Gacha".
+  if (session.loaded) startSession();
+}
+
+function renderLocationRow() {
+  byId("startLocationLabel").textContent = getManualLocation()?.label || t("location.device");
 }
 
 /** Muat ulang tempat makan di lokasi yang sama, misalnya setelah radius diganti. */
@@ -111,9 +165,10 @@ function renderSessionInfo() {
 
   byId("poolInfo").textContent =
     t("pool.count", { n: session.places.length }) + (isSampleData ? t("pool.sampleSuffix") : "");
-  byId("locInfo").textContent = session.usingFallbackLocation
-    ? t("loc.sample", { radius: radiusText, label: FALLBACK_LOCATION.label })
-    : t("loc.here", { radius: radiusText });
+  // Lokasi yang benar-benar dipakai sesi ini (bisa lokasi contoh), bukan sekadar preferensi tersimpan.
+  byId("gachaLocationLabel").textContent = session.usingFallbackLocation
+    ? t("location.sampleChip", { label: FALLBACK_LOCATION.label })
+    : session.locationLabel || t("location.device");
 
   // Teks pemberitahuan berasal dari kamus app sendiri (bukan data luar), jadi aman untuk innerHTML.
   const notices = [];
@@ -248,8 +303,14 @@ function goToCurrent() {
   if (!session.current) return;
   const { place } = session.current;
   updateEntry(place.id, { chosen: true, chosenAt: Date.now() });
-  openExternal(googleMapsUrl(place));
+  openExternal(googleMapsUrl(place, routeOrigin()));
   showToast(t("toast.gas"));
+}
+
+/** Titik awal rute: hanya jika pencarian tidak berpusat di lokasi perangkat. */
+function routeOrigin() {
+  const notDevice = session.locationLabel || session.usingFallbackLocation;
+  return notDevice ? session.center : null;
 }
 
 /* ---------- Navigasi ---------- */
@@ -311,6 +372,9 @@ function rerenderForLanguage() {
   renderRadiusPicker();
   renderChangeQuota();
   renderLoadingDetail();
+  renderLocationRow();
+  renderLocationPicker();
+  renderTutorial();
   if (session.loaded) renderSessionInfo();
   refreshNota();
   renderHistory();
@@ -330,6 +394,9 @@ function bindEvents() {
   byId("btnToHistory").addEventListener("click", () => openHistory("gacha"));
   byId("btnHistBack").addEventListener("click", leaveHistory);
   byId("btnEmptyGacha").addEventListener("click", goToGacha);
+  byId("btnStartLocation").addEventListener("click", changeLocation);
+  byId("btnChangeLocation").addEventListener("click", changeLocation);
+  bindLocationPicker();
 
   for (const picker of document.querySelectorAll("[data-radius-picker]")) {
     picker.addEventListener("click", (event) => {
@@ -350,6 +417,11 @@ function bindEvents() {
     if (choice) changeSound(choice === "on");
   });
   byId("btnSoundTest").addEventListener("click", playTest);
+  byId("btnOpenTutorial").addEventListener("click", () => {
+    byId("settingsDialog").close();
+    openTutorial();
+  });
+  bindTutorial();
 
   bindHistoryView();
   onHistoryChange(updateHistoryBadge);
@@ -362,7 +434,14 @@ setSoundOn(getSoundEnabled());
 applyStaticTranslations();
 
 bindEvents();
+renderLocationRow();
 renderRadiusPicker();
 renderChangeQuota();
 updateHistoryBadge();
 resetTable();
+
+// Tutorial untuk pengguna baru. Pengguna yang sudah pernah gacha tidak diganggu.
+if (!getTutorialSeen()) {
+  if (totalDraws() > 0) setTutorialSeen();
+  else openTutorial(setTutorialSeen);
+}
