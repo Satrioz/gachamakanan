@@ -1,0 +1,4 @@
+# Selalu LF, sesuai .editorconfig, termasuk saat checkout di Windows (core.autocrlf=true).
+* text=auto eol=lf
+
+*.png binary

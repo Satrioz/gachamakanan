@@ -1,0 +1,40 @@
+/* Warna, font, bayangan. Ganti tema cukup di file ini.
+   Tema: warung. Krem kertas, tinta navy, cat tomat, emas, dan hijau piring blirik. */
+:root {
+  --cream: #FFF4E6;
+  --paper: #FFFDF7;          /* kertas nota */
+  --paper-gold: #FFF4D6;     /* nota Legendary */
+  --navy: #1F2A44;           /* tinta */
+  --navy-2: #2C3A5C;
+  --navy-deep: #141C30;
+  --navy-soft: #5A6480;
+  --tomato: #D9472B;
+  --tomato-hover: #C43E22;
+  --tomato-dark: #A9341C;
+  --gold: #F2B33D;
+  --blirik: #2F6B4F;         /* hijau piring kaleng */
+  --blirik-ink: #24573F;
+  --rattan: #8A5525;
+  --line: #E6D2B5;
+  --rule: rgba(46, 120, 183, .12); /* garis buku nota */
+  --note: #FFE89A;           /* kertas tempel */
+  --open-text: #1E7A46;
+
+  --r-common: #6E7B91;
+  --r-rare: #2E78B7;
+  --r-epic: #7B3F98;
+  --r-legendary: #D99A1E;    /* tinta emas, lebih gelap dari --gold supaya terbaca di kertas */
+  --r-legendary-glow: #F2B33D;
+
+  --font-sign: "Shrikhand", "Bitter", Georgia, serif;      /* spanduk dan judul */
+  --font-hand: "Kalam", "Comic Sans MS", cursive;          /* tulisan tangan di nota */
+  --font-body: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --hard-shadow: 3px 3px 0 var(--navy);
+  --soft-shadow: 0 10px 24px rgba(31, 42, 68, .14), 0 2px 4px rgba(31, 42, 68, .08);
+  --radius: 10px;
+  --focus-ring: 3px solid var(--gold);
+
+  /* Tekstur kertas: noise SVG sangat tipis. */
+  --paper-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .12 0 0 0 0 .16 0 0 0 0 .27 0 0 0 .07 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}

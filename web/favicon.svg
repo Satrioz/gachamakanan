@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Tudung saji: versi sederhana dari #art-tudung di index.html, supaya tetap jelas di ukuran 16 px. -->
+  <defs>
+    <clipPath id="dome"><path d="M7 51C7 23 18 14 32 14S57 23 57 51Z"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#FFF4E6"/>
+  <path d="M7 51C7 23 18 14 32 14S57 23 57 51Z" fill="#D9A45B"/>
+  <g clip-path="url(#dome)">
+    <rect y="27" width="64" height="3.5" fill="#2F6B4F"/>
+    <rect y="38" width="64" height="6" fill="#D9472B"/>
+    <rect y="45.5" width="64" height="2.5" fill="#F2B33D"/>
+  </g>
+  <path d="M7 51C7 23 18 14 32 14S57 23 57 51" fill="none" stroke="#1F2A44" stroke-width="2.5"/>
+  <rect x="4" y="49" width="56" height="7" rx="3.5" fill="#8A5525" stroke="#1F2A44" stroke-width="2"/>
+  <path d="M28 14.5C28 8.5 36 8.5 36 14.5" fill="none" stroke="#1F2A44" stroke-width="3" stroke-linecap="round"/>
+</svg>

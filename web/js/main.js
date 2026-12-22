@@ -1,0 +1,368 @@
+// Titik masuk app: menyimpan state sesi dan menghubungkan tombol ke aksi.
+// Logika gacha ada di game/, akses data di services/, tampilan di ui/.
+
+import { CHANGE_QUOTA, FALLBACK_LOCATION, RADIUS_OPTIONS_M } from "./config.js";
+import { drawGacha } from "./game/gacha.js";
+import { formatRadius } from "./lib/geo.js";
+import { LANGUAGES, getLanguage, onLanguageChange, setLanguage, t } from "./lib/i18n.js";
+import { timeAgo } from "./lib/text.js";
+import {
+  countHistory, onHistoryChange, readHistory, recordDraw, totalDraws, updateEntry,
+} from "./services/history.js";
+import { requestLocation } from "./services/location.js";
+import { LoadStatus, loadPlaces } from "./services/places.js";
+import {
+  getRadius, getSavedLanguage, getSoundEnabled, saveLanguage, setRadius, setSoundEnabled,
+} from "./services/settings.js";
+import { byId, openExternal, showScreen, showToast } from "./ui/dom.js";
+import { applyStaticTranslations } from "./ui/i18n-dom.js";
+import { bindHistoryView, renderHistory, setNearbyPlaces } from "./ui/history-view.js";
+import { startQuips, stopQuips } from "./ui/loading-quips.js";
+import { googleMapsUrl } from "./ui/maps.js";
+import { playTest, setSoundOn } from "./ui/sound.js";
+import {
+  clearTable, isResultShown, refreshNota, resetTable, revealNota, shakeCover,
+} from "./ui/table.js";
+
+/** State satu sesi. Riwayat dan preferensi permanen ada di services/. */
+const session = {
+  center: null,
+  usingFallbackLocation: false,
+  radius: getRadius(),
+  loadStatus: null,
+  staleSince: null, // waktu data lama diambil, jika semua sumber gagal dan yang dipakai data tersimpan
+  places: [],
+  skippedIds: new Set(),
+  current: null,
+  changesLeft: CHANGE_QUOTA, // jatah Reroll + Skip di ronde ini
+  busy: false,
+  loaded: false,
+  historyReturnTo: "start",
+  loadingDetail: null, // {key, params} teks kecil di layar memuat, supaya bisa diterjemahkan ulang
+};
+
+/* ---------- Memuat data ---------- */
+
+/**
+ * Minta lokasi lalu muat tempat makan. Dipakai oleh "Mulai Gacha" dan "Cari ulang".
+ * refresh: lewati cache perangkat, supaya "Cari ulang" benar-benar mengambil data baru.
+ */
+async function startSession({ refresh = false } = {}) {
+  if (session.busy) return;
+  session.busy = true;
+  showLoading("loading.permission");
+
+  const location = await requestLocation();
+  session.usingFallbackLocation = !location;
+  session.center = location || { lat: FALLBACK_LOCATION.lat, lon: FALLBACK_LOCATION.lon };
+
+  await loadPlacesIntoSession({ refresh });
+}
+
+/** Muat ulang tempat makan di lokasi yang sama, misalnya setelah radius diganti. */
+async function reloadPlaces() {
+  if (session.busy || !session.center) return;
+  session.busy = true;
+  showLoading(null);
+  await loadPlacesIntoSession();
+}
+
+function showLoading(detailKey) {
+  setLoadingDetail(detailKey);
+  startQuips();
+  showScreen("loading");
+}
+
+async function loadPlacesIntoSession({ refresh = false } = {}) {
+  setLoadingDetail("loading.searching");
+
+  const { places, status, staleSince } = await loadPlaces(session.center, session.radius, setLoadingDetail, { refresh });
+  stopQuips();
+
+  Object.assign(session, { places, loadStatus: status, staleSince, loaded: true, busy: false });
+  setNearbyPlaces(places);
+  startRound();
+  renderSessionInfo();
+  showScreen("gacha");
+}
+
+/** Simpan kunci teks (bukan teksnya) supaya bisa digambar ulang saat bahasa diganti. */
+function setLoadingDetail(key) {
+  session.loadingDetail = key;
+  renderLoadingDetail();
+}
+
+function renderLoadingDetail() {
+  const key = session.loadingDetail;
+  let text = "";
+  if (key === "loading.searching") {
+    const where = t(session.usingFallbackLocation ? "loading.whereSample" : "loading.whereHere");
+    text = t(key, { radius: formatRadius(session.radius), where });
+  } else if (key) {
+    text = t(key);
+  }
+  byId("loadingSub").textContent = text;
+}
+
+function renderSessionInfo() {
+  const radiusText = formatRadius(session.radius);
+  const isSampleData = session.loadStatus !== LoadStatus.OK;
+  const canWiden = session.radius < Math.max(...RADIUS_OPTIONS_M);
+
+  byId("poolInfo").textContent =
+    t("pool.count", { n: session.places.length }) + (isSampleData ? t("pool.sampleSuffix") : "");
+  byId("locInfo").textContent = session.usingFallbackLocation
+    ? t("loc.sample", { radius: radiusText, label: FALLBACK_LOCATION.label })
+    : t("loc.here", { radius: radiusText });
+
+  // Teks pemberitahuan berasal dari kamus app sendiri (bukan data luar), jadi aman untuk innerHTML.
+  const notices = [];
+  if (session.usingFallbackLocation) notices.push(t("notice.location"));
+  if (session.loadStatus === LoadStatus.EMPTY) {
+    notices.push(t("notice.empty", { radius: radiusText }) + (canWiden ? t("notice.widen") : ""));
+  } else if (session.loadStatus === LoadStatus.FAILED) {
+    notices.push(t("notice.failed"));
+  }
+  if (session.staleSince) notices.push(t("notice.stale", { ago: timeAgo(session.staleSince) }));
+  const notice = byId("notice");
+  notice.innerHTML = notices.join("<br>");
+  notice.hidden = notices.length === 0;
+
+  renderRadiusPicker();
+}
+
+/* ---------- Jarak maksimal ---------- */
+
+/** Pemilih jarak ada di layar awal dan layar gacha; keduanya digambar dari data yang sama. */
+function renderRadiusPicker() {
+  const html = RADIUS_OPTIONS_M.map((radius) => `
+    <button type="button" data-radius="${radius}" aria-pressed="${radius === session.radius}">
+      ${formatRadius(radius)}
+    </button>`).join("");
+  for (const picker of document.querySelectorAll("[data-radius-picker]")) picker.innerHTML = html;
+}
+
+function changeRadius(radius) {
+  if (session.busy || radius === session.radius || !setRadius(radius)) return;
+  session.radius = radius;
+  renderRadiusPicker();
+  if (session.loaded) reloadPlaces();
+}
+
+/* ---------- Ronde dan jatah ganti ---------- */
+
+/** Ronde baru: tudung tertutup, jatah ganti penuh, daftar skip dikosongkan. */
+function startRound() {
+  session.current = null;
+  session.skippedIds = new Set();
+  session.changesLeft = CHANGE_QUOTA;
+  resetTable();
+  showGachaControls(true);
+  renderChangeQuota();
+}
+
+function renderChangeQuota() {
+  const left = session.changesLeft;
+  byId("changeRow").hidden = left === 0;
+  byId("changeOut").hidden = left > 0;
+  byId("btnReroll").textContent = t("btn.reroll", { n: left });
+  byId("btnSkip").textContent = t("btn.skip", { n: left });
+  byId("newRoundNote").textContent = t("change.newRoundNote", { n: CHANGE_QUOTA });
+  byId("changeHint").textContent = left > 0 ? t("change.hint", { n: left }) : "";
+}
+
+/** Pakai satu jatah ganti. Mengembalikan false jika jatah sudah habis. */
+function spendChange() {
+  if (session.changesLeft <= 0) return false;
+  session.changesLeft -= 1;
+  renderChangeQuota();
+  return true;
+}
+
+async function newRound() {
+  if (session.busy) return;
+  session.busy = true;
+  await clearTable();
+  startRound();
+  session.busy = false;
+  showToast(t("toast.newRound", { n: CHANGE_QUOTA }));
+  byId("btnGacha").focus({ preventScroll: true });
+}
+
+/* ---------- Aksi gacha ---------- */
+
+function showGachaControls(visible) {
+  byId("gachaControls").hidden = !visible;
+  byId("btnGacha").disabled = !visible;
+}
+
+async function runGacha() {
+  if (session.busy || !session.places.length) return;
+  session.busy = true;
+  showGachaControls(false);
+
+  if (isResultShown()) await clearTable();
+
+  const excludedIds = new Set(session.skippedIds);
+  if (session.current) excludedIds.add(session.current.place.id);
+
+  const draw = drawGacha({ places: session.places, history: readHistory(), excludedIds });
+  if (draw.poolReset) {
+    session.skippedIds.clear();
+    showToast(t("toast.poolReset"));
+  }
+
+  await shakeCover(draw.rarity);
+  session.current = draw;
+  recordDraw(draw);
+  await revealNota(draw, totalDraws());
+
+  session.busy = false;
+  if (draw.rarity === "legendary") showToast(t("toast.legendary"));
+  else if (session.changesLeft === 0) showToast(t("toast.lastNota"));
+}
+
+function reroll() {
+  if (session.busy || !session.current) return;
+  if (!spendChange()) return;
+  runGacha();
+}
+
+async function skipCurrent() {
+  if (session.busy || !session.current) return;
+  if (!spendChange()) return;
+  session.busy = true;
+  const { place } = session.current;
+  session.skippedIds.add(place.id);
+  session.current = null;
+
+  await clearTable();
+  showGachaControls(true);
+  session.busy = false;
+
+  showToast(session.changesLeft === 0 ? t("toast.lastSkip") : t("toast.skipped", { name: place.name }));
+  byId("btnGacha").focus({ preventScroll: true });
+}
+
+function goToCurrent() {
+  if (!session.current) return;
+  const { place } = session.current;
+  updateEntry(place.id, { chosen: true, chosenAt: Date.now() });
+  openExternal(googleMapsUrl(place));
+  showToast(t("toast.gas"));
+}
+
+/* ---------- Navigasi ---------- */
+
+function openHistory(returnTo) {
+  session.historyReturnTo = returnTo;
+  renderHistory();
+  showScreen("history");
+}
+
+function leaveHistory() {
+  if (session.historyReturnTo === "gacha" && session.loaded) showScreen("gacha");
+  else showScreen("start");
+}
+
+function goToGacha() {
+  if (session.loaded) showScreen("gacha");
+  else startSession();
+}
+
+function updateHistoryBadge() {
+  byId("histCount").textContent = countHistory();
+}
+
+/* ---------- Pengaturan: bahasa dan suara ---------- */
+
+function renderSettings() {
+  byId("langOptions").innerHTML = LANGUAGES.map(({ code, label }) => `
+    <button type="button" data-lang="${code}" lang="${code}" aria-pressed="${code === getLanguage()}">${label}</button>`).join("");
+  const soundOn = getSoundEnabled();
+  for (const button of document.querySelectorAll("[data-sound]")) {
+    button.setAttribute("aria-pressed", String((button.dataset.sound === "on") === soundOn));
+  }
+  byId("btnSoundTest").disabled = !soundOn;
+}
+
+function openSettings() {
+  renderSettings();
+  const dialog = byId("settingsDialog");
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+function changeLanguage(code) {
+  if (setLanguage(code)) saveLanguage(code);
+}
+
+function changeSound(on) {
+  setSoundEnabled(on);
+  setSoundOn(on);
+  renderSettings();
+  if (on) playTest();
+}
+
+/** Gambar ulang semua teks yang dibuat dari JS setelah bahasa berganti. */
+function rerenderForLanguage() {
+  applyStaticTranslations();
+  renderSettings();
+  renderRadiusPicker();
+  renderChangeQuota();
+  renderLoadingDetail();
+  if (session.loaded) renderSessionInfo();
+  refreshNota();
+  renderHistory();
+}
+
+/* ---------- Event ---------- */
+
+function bindEvents() {
+  byId("btnStart").addEventListener("click", () => startSession());
+  byId("btnRefresh").addEventListener("click", () => startSession({ refresh: true }));
+  byId("btnGacha").addEventListener("click", runGacha);
+  byId("btnGas").addEventListener("click", goToCurrent);
+  byId("btnReroll").addEventListener("click", reroll);
+  byId("btnSkip").addEventListener("click", skipCurrent);
+  byId("btnNewRound").addEventListener("click", newRound);
+  byId("btnStartHistory").addEventListener("click", () => openHistory("start"));
+  byId("btnToHistory").addEventListener("click", () => openHistory("gacha"));
+  byId("btnHistBack").addEventListener("click", leaveHistory);
+  byId("btnEmptyGacha").addEventListener("click", goToGacha);
+
+  for (const picker of document.querySelectorAll("[data-radius-picker]")) {
+    picker.addEventListener("click", (event) => {
+      const radius = Number(event.target.closest("[data-radius]")?.dataset.radius);
+      if (radius) changeRadius(radius);
+    });
+  }
+
+  for (const button of document.querySelectorAll("[data-open-settings]")) {
+    button.addEventListener("click", openSettings);
+  }
+  byId("langOptions").addEventListener("click", (event) => {
+    const code = event.target.closest("[data-lang]")?.dataset.lang;
+    if (code) changeLanguage(code);
+  });
+  byId("soundOptions").addEventListener("click", (event) => {
+    const choice = event.target.closest("[data-sound]")?.dataset.sound;
+    if (choice) changeSound(choice === "on");
+  });
+  byId("btnSoundTest").addEventListener("click", playTest);
+
+  bindHistoryView();
+  onHistoryChange(updateHistoryBadge);
+  onLanguageChange(rerenderForLanguage);
+}
+
+// Preferensi dipasang sebelum apa pun digambar, supaya tidak berkedip dari bahasa default.
+setLanguage(getSavedLanguage());
+setSoundOn(getSoundEnabled());
+applyStaticTranslations();
+
+bindEvents();
+renderRadiusPicker();
+renderChangeQuota();
+updateHistoryBadge();
+resetTable();

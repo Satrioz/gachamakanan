@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF4E6">
+  <meta name="description" content="Bingung mau makan apa? Gacha satu tempat makan di sekitarmu.">
+  <title>Gacha Makanan</title>
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <!-- Preview saat link dibagikan (WhatsApp, Telegram, dll.). Backend Go mengubah URL relatif
+       di og:image dan og:url menjadi URL lengkap, karena kebanyakan aplikasi chat mewajibkannya. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gacha Makanan">
+  <meta property="og:title" content="Gacha Makanan">
+  <meta property="og:description" content="Bingung mau makan apa? Gacha satu tempat makan di sekitarmu.">
+  <meta property="og:url" content="/">
+  <meta property="og:image" content="/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Tudung saji dan tulisan Gacha Makanan">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Libre+Franklin:wght@400;600;700;800&family=Shrikhand&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/screens.css">
+
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- Teks di bawah ini adalah cadangan Bahasa Indonesia; isi sebenarnya dari data/strings-*.js lewat data-i18n. -->
+
+  <!-- Ilustrasi, digambar sekali lalu dipakai ulang lewat <use>. -->
+  <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="weave" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="12" height="12" fill="#D9A45B"/>
+        <rect width="6" height="12" fill="#C68C42"/>
+        <path d="M0 0H12M0 6H12" stroke="#A36A2B" stroke-width="1.2"/>
+      </pattern>
+      <clipPath id="dome-clip"><path d="M14 140C14 42 60 16 120 16S226 42 226 140Z"/></clipPath>
+    </defs>
+    <symbol id="art-tudung" viewBox="0 0 240 150">
+      <path d="M14 140C14 42 60 16 120 16S226 42 226 140Z" fill="url(#weave)"/>
+      <g clip-path="url(#dome-clip)">
+        <rect y="58" width="240" height="7" fill="#2F6B4F"/>
+        <rect y="102" width="240" height="13" fill="#D9472B"/>
+        <rect y="118" width="240" height="5" fill="#F2B33D"/>
+      </g>
+      <path d="M14 140C14 42 60 16 120 16S226 42 226 140" fill="none" stroke="#1F2A44" stroke-width="3"/>
+      <rect x="6" y="134" width="228" height="12" rx="6" fill="#8A5525" stroke="#1F2A44" stroke-width="2.5"/>
+      <path d="M106 17C106 3 134 3 134 17" fill="none" stroke="#1F2A44" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="art-plate" viewBox="0 0 264 44">
+      <ellipse cx="132" cy="30" rx="124" ry="11" fill="#1F2A44" opacity=".12"/>
+      <ellipse cx="132" cy="20" rx="126" ry="17" fill="#FFFFFF" stroke="#2F6B4F" stroke-width="6"/>
+      <ellipse cx="132" cy="20" rx="96" ry="10" fill="none" stroke="#DCE7DF" stroke-width="2"/>
+    </symbol>
+    <symbol id="icon-gear" viewBox="0 0 24 24">
+      <path d="M10.27 4.80L10.40 1.93L13.60 1.93L13.73 4.80L15.87 5.69L18.00 3.75L20.25 6.00L18.31 8.13L19.20 10.27L22.07 10.40L22.07 13.60L19.20 13.73L18.31 15.87L20.25 18.00L18.00 20.25L15.87 18.31L13.73 19.20L13.60 22.07L10.40 22.07L10.27 19.20L8.13 18.31L6.00 20.25L3.75 18.00L5.69 15.87L4.80 13.73L1.93 13.60L1.93 10.40L4.80 10.27L5.69 8.13L3.75 6.00L6.00 3.75L8.13 5.69Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+  </svg>
+
+  <div class="app">
+
+    <!-- ===== Layar awal ===== -->
+    <section class="screen active" id="start" aria-labelledby="startTitle">
+      <div class="spanduk-wrap">
+        <div class="spanduk"><span class="spanduk-title">Warung Gacha</span></div>
+      </div>
+
+      <div class="start-hero">
+        <h1 id="startTitle"><span data-i18n="start.title1">Bingung mau makan apa?</span> <span class="accent" data-i18n="start.title2">Gacha dulu.</span></h1>
+        <p data-i18n="start.lead">Buka tudung sajinya, ikuti notanya. Satu tempat makan di sekitarmu, tanpa debat panjang.</p>
+      </div>
+
+      <div class="start-scene" aria-hidden="true">
+        <div class="scene">
+          <div class="tudung-wrap"><svg><use href="#art-tudung"/></svg></div>
+          <svg class="plate"><use href="#art-plate"/></svg>
+        </div>
+      </div>
+
+      <div class="start-actions">
+        <div class="radius-picker" role="group" aria-labelledby="startRadiusLabel">
+          <span class="radius-label" id="startRadiusLabel" data-i18n="radius.label">Jarak maksimal</span>
+          <div class="seg" data-radius-picker></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="btnStart" data-i18n="start.cta">Mulai Gacha</button>
+        <div class="start-links">
+          <button type="button" class="btn btn-ghost btn-sm btn-tool" id="btnStartHistory">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5zM13 4h5.5c.8 0 1.5.7 1.5 1.5v13c0 .8-.7 1.5-1.5 1.5H13z"/></svg>
+            <span data-i18n="start.album">Lihat album riwayat</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm btn-tool" data-open-settings>
+            <svg class="btn-icon" aria-hidden="true"><use href="#icon-gear"/></svg>
+            <span data-i18n="settings.open">Pengaturan</span>
+          </button>
+        </div>
+        <p class="fineprint" data-i18n="start.fineprint">
+          Kami meminta izin lokasi untuk mencari tempat makan di sekitarmu. Jarak kecil lebih cepat dimuat.
+          Lokasimu hanya dipakai untuk pencarian dan tidak disimpan.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===== Memuat ===== -->
+    <section class="screen" id="loading" aria-live="polite">
+      <svg class="steam-bowl" viewBox="0 0 120 110" aria-hidden="true">
+        <path class="steam" d="M42 44c-6-8 6-14 0-24"/>
+        <path class="steam" d="M60 44c-6-8 6-14 0-24"/>
+        <path class="steam" d="M78 44c-6-8 6-14 0-24"/>
+        <path d="M14 58h92c0 26-20 42-46 42S14 84 14 58Z" fill="#D9472B" stroke="#1F2A44" stroke-width="3"/>
+        <path d="M14 58h92" stroke="#1F2A44" stroke-width="3"/>
+        <rect x="40" y="98" width="40" height="7" rx="3" fill="#1F2A44"/>
+      </svg>
+      <div class="loading-title" data-i18n="loading.title">Mencari makanan di sekitarmu...</div>
+      <div class="loading-quip" id="loadingQuip"></div>
+      <div class="loading-sub" id="loadingSub"></div>
+    </section>
+
+    <!-- ===== Gacha ===== -->
+    <section class="screen" id="gacha" aria-label="Gacha">
+      <div class="spanduk-wrap">
+        <div class="spanduk"><span class="spanduk-title">Warung Gacha</span></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-info">
+          <strong id="poolInfo"></strong>
+          <span class="muted" id="locInfo"></span>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm btn-tool" id="btnRefresh">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg>
+            <span data-i18n="toolbar.refresh">Cari ulang</span>
+          </button>
+          <button type="button" class="btn btn-navy btn-sm btn-tool" id="btnToHistory">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5zM13 4h5.5c.8 0 1.5.7 1.5 1.5v13c0 .8-.7 1.5-1.5 1.5H13z"/></svg>
+            <span data-i18n="toolbar.album">Album</span><span class="count" id="histCount">0</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon-only" data-open-settings data-i18n-aria="settings.open" aria-label="Pengaturan">
+            <svg class="btn-icon" aria-hidden="true"><use href="#icon-gear"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="radius-picker" role="group" aria-labelledby="radiusLabel">
+        <span class="radius-label" id="radiusLabel" data-i18n="radius.label">Jarak maksimal</span>
+        <div class="seg" data-radius-picker></div>
+      </div>
+      <div class="sticky" id="notice" role="note" hidden></div>
+
+      <div class="table" id="table">
+        <div class="scene" id="scene">
+          <div class="leak" aria-hidden="true"></div>
+          <div class="tudung-wrap" aria-hidden="true"><svg><use href="#art-tudung"/></svg></div>
+          <svg class="plate" aria-hidden="true"><use href="#art-plate"/></svg>
+          <p class="scene-caption" data-i18n="scene.caption">Ada apa di balik tudung saji?</p>
+        </div>
+
+        <div class="result" id="result">
+          <div class="nota-wrap"><article class="nota" id="nota" aria-live="polite"></article></div>
+          <div class="result-actions">
+            <button type="button" class="btn btn-primary btn-lg btn-block" id="btnGas" data-i18n="btn.gas">Gas!</button>
+            <div class="change-row" id="changeRow">
+              <button type="button" class="btn btn-navy" id="btnReroll">Reroll</button>
+              <button type="button" class="btn btn-ghost" id="btnSkip">Skip</button>
+            </div>
+            <div class="change-out" id="changeOut" hidden>
+              <p class="change-out-text" data-i18n="change.out">Jatah ganti habis. Udah, ikutin notanya.</p>
+              <button type="button" class="btn btn-ghost btn-block btn-round" id="btnNewRound">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
+                <span data-i18n="change.newRound">Ronde baru</span> <span class="btn-note" id="newRoundNote"></span>
+              </button>
+            </div>
+            <p class="change-hint" id="changeHint"></p>
+          </div>
+        </div>
+
+        <div class="gacha-controls" id="gachaControls">
+          <button type="button" class="btn btn-primary btn-lg btn-block" id="btnGacha" data-i18n="btn.gacha">Gacha!</button>
+          <div class="odds" data-i18n-aria="odds.label" aria-label="Peluang kelangkaan">
+            <span class="rarity-common"><i></i>Common 60%</span>
+            <span class="rarity-rare"><i></i>Rare 25%</span>
+            <span class="rarity-epic"><i></i>Epic 12%</span>
+            <span class="rarity-legendary"><i></i>Legendary 3%</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="attribution">
+        <span data-i18n="attribution.prefix">Data tempat</span>
+        <span>&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span>
+      </p>
+    </section>
+
+    <!-- ===== Album riwayat ===== -->
+    <section class="screen" id="history" aria-labelledby="histTitle">
+      <div class="album-top">
+        <button type="button" class="btn btn-ghost btn-sm btn-back" id="btnHistBack">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7M8 12h12"/></svg>
+          <span data-i18n="album.back">Kembali</span>
+        </button>
+        <button type="button" class="btn-text btn-danger-text" id="btnClearHist" data-i18n="album.clear">Hapus riwayat</button>
+      </div>
+      <h2 class="album-title" id="histTitle" data-i18n="album.title">Album Riwayat</h2>
+
+      <div class="progress">
+        <div class="progress-text" id="progressText"></div>
+        <div class="progress-bar" id="progressBar" hidden><span id="progressFill"></span></div>
+        <div class="progress-sub" id="progressSub"></div>
+      </div>
+
+      <div class="sort-picker" role="group" aria-labelledby="sortLabel">
+        <span class="radius-label" id="sortLabel" data-i18n="album.sort">Urutkan</span>
+        <div class="seg" id="sortOptions">
+          <button type="button" data-sort="recent" aria-pressed="true" data-i18n="album.sortRecent">Terbaru</button>
+          <button type="button" data-sort="rarity" aria-pressed="false" data-i18n="album.sortRarity">Raritas</button>
+          <button type="button" data-sort="count" aria-pressed="false" data-i18n="album.sortCount">Tersering</button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" data-i18n-aria="album.filterLabel" aria-label="Saring album">
+        <button type="button" class="tab" role="tab" data-filter="all" aria-selected="true" data-i18n="album.tabAll">Semua</button>
+        <button type="button" class="tab" role="tab" data-filter="visited" aria-selected="false" data-i18n="album.tabVisited">Sudah mampir</button>
+        <button type="button" class="tab" role="tab" data-filter="unvisited" aria-selected="false" data-i18n="album.tabUnvisited">Belum</button>
+      </div>
+
+      <div class="album-groups" id="histList"></div>
+
+      <div class="empty" id="histEmpty" hidden>
+        <h3 id="emptyTitle"></h3>
+        <div id="emptyText"></div>
+        <button type="button" class="btn btn-primary" id="btnEmptyGacha" data-i18n="album.gachaNow">Gacha sekarang</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Dialog konfirmasi, tampil di tengah layar (showModal). Isi diatur oleh js/ui/confirm.js. -->
+  <dialog class="dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <form method="dialog" class="dialog-paper">
+      <h3 class="dialog-title" id="confirmTitle"></h3>
+      <p class="dialog-message" id="confirmMessage"></p>
+      <div class="dialog-actions">
+        <button type="submit" class="btn btn-ghost" value="cancel" id="confirmCancel" data-i18n="dialog.cancel">Batal</button>
+        <button type="submit" class="btn btn-primary" value="ok" id="confirmOk"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog pengaturan: bahasa dan suara. -->
+  <dialog class="dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+    <form method="dialog" class="dialog-paper settings-paper">
+      <h3 class="dialog-title" id="settingsTitle" data-i18n="settings.title">Pengaturan</h3>
+
+      <div class="setting-row">
+        <span class="setting-label" id="langLabel" data-i18n="settings.language">Bahasa</span>
+        <div class="seg" id="langOptions" role="group" aria-labelledby="langLabel"></div>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-label" id="soundLabel" data-i18n="settings.sound">Suara</span>
+        <div class="seg" id="soundOptions" role="group" aria-labelledby="soundLabel">
+          <button type="button" data-sound="on" data-i18n="settings.soundOn">Nyala</button>
+          <button type="button" data-sound="off" data-i18n="settings.soundOff">Mati</button>
+        </div>
+      </div>
+      <div class="setting-hint">
+        <span data-i18n="settings.soundHint">Efek suara saat gacha dan memberi cap.</span>
+        <button type="button" class="btn-text" id="btnSoundTest" data-i18n="settings.soundTest">Coba suara</button>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" data-i18n="settings.done">Selesai</button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

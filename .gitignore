@@ -1,0 +1,15 @@
+# Hasil build Go
+/gachamakan
+/gachamakan.exe
+*.test
+*.out
+
+# Environment lokal
+.env
+.env.*
+
+# Editor dan OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
