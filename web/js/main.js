@@ -15,7 +15,7 @@ import {
   getManualLocation, getRadius, getSavedLanguage, getSoundEnabled, getTutorialSeen, saveLanguage, setManualLocation,
   setRadius, setSoundEnabled, setTutorialSeen,
 } from "./services/settings.js";
-import { byId, openExternal, showScreen, showToast } from "./ui/dom.js";
+import { byId, openExternal, scrollBottomIntoView, showScreen, showToast } from "./ui/dom.js";
 import { applyStaticTranslations } from "./ui/i18n-dom.js";
 import { bindHistoryView, renderHistory, setNearbyPlaces } from "./ui/history-view.js";
 import { startQuips, stopQuips } from "./ui/loading-quips.js";
@@ -241,6 +241,7 @@ async function newRound() {
   startRound();
   session.busy = false;
   showToast(t("toast.newRound", { n: CHANGE_QUOTA }));
+  scrollBottomIntoView(byId("table"));
   byId("btnGacha").focus({ preventScroll: true });
 }
 
@@ -296,6 +297,7 @@ async function skipCurrent() {
   session.busy = false;
 
   showToast(session.changesLeft === 0 ? t("toast.lastSkip") : t("toast.skipped", { name: place.name }));
+  scrollBottomIntoView(byId("table"));
   byId("btnGacha").focus({ preventScroll: true });
 }
 

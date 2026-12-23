@@ -30,6 +30,18 @@ export function showScreen(id) {
   window.scrollTo(0, 0);
 }
 
+/**
+ * Geser halaman seperlunya supaya bagian bawah elemen terlihat (misalnya tombol di bawah nota),
+ * agar di HP orang tidak perlu menggulir sendiri. Tidak menggeser jika sudah terlihat.
+ * Ukur elemen yang tidak sedang dianimasikan dengan transform, supaya posisinya akurat.
+ */
+export function scrollBottomIntoView(el, margin = 12) {
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+  const delta = el.getBoundingClientRect().bottom + margin - viewportHeight;
+  if (delta <= 1) return;
+  window.scrollBy({ top: delta, behavior: prefersReducedMotion ? "auto" : "smooth" });
+}
+
 let toastTimer;
 export function showToast(message) {
   const toast = byId("toast");

@@ -6,7 +6,7 @@ import { describeTravelTime, formatDistance } from "../lib/geo.js";
 import { t } from "../lib/i18n.js";
 import { describeOpeningHours } from "../lib/opening-hours.js";
 import { escapeHtml, timeAgo } from "../lib/text.js";
-import { byId, restartAnimation, waitForAnimation } from "./dom.js";
+import { byId, restartAnimation, scrollBottomIntoView, waitForAnimation } from "./dom.js";
 import { playLift, playReveal, playShake, playSwish } from "./sound.js";
 
 const STATE_CLASSES = ["is-shaking", "tease", "is-lifting", "is-open"];
@@ -61,6 +61,7 @@ export async function shakeCover(rarity) {
   setRarityTheme(tease ? rarity : null);
   el.classList.toggle("tease", tease);
   restartAnimation(el, "is-shaking");
+  scrollBottomIntoView(el); // tudung yang bergetar harus kelihatan
   playShake(tease);
   await waitForAnimation(ANIMATION_MS.shake);
   el.classList.remove("is-shaking", "tease");
@@ -77,6 +78,8 @@ export async function revealNota(draw, notaNumber) {
   playLift();
   await waitForAnimation(ANIMATION_MS.lift);
   el.classList.add("is-open");
+  // Bawa tombol Gas/Reroll/Skip ke layar. Ukur meja (bukan nota, yang sedang dianimasikan).
+  scrollBottomIntoView(el);
   playReveal(draw.rarity);
   await waitForAnimation(ANIMATION_MS.notaIn);
   byId("btnGas").focus({ preventScroll: true });
